@@ -3,7 +3,6 @@ from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Any, Optional, Union, cast
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from core.app.entities.app_invoke_entities import AdvancedChatAppGenerateEntity, WorkflowAppGenerateEntity
@@ -48,12 +47,6 @@ from core.workflow.entities.workflow_execution import WorkflowExecution
 from core.workflow.entities.workflow_node_execution import WorkflowNodeExecution, WorkflowNodeExecutionStatus
 from core.workflow.nodes import NodeType
 from core.workflow.nodes.tool.entities import ToolNodeData
-from models import (
-    Account,
-    CreatorUserRole,
-    EndUser,
-    WorkflowRun,
-)
 
 
 class WorkflowResponseConverter:
@@ -88,28 +81,28 @@ class WorkflowResponseConverter:
         task_id: str,
         workflow_execution: WorkflowExecution,
     ) -> WorkflowFinishStreamResponse:
-        created_by = None
-        workflow_run = session.scalar(select(WorkflowRun).where(WorkflowRun.id == workflow_execution.id_))
-        assert workflow_run is not None
-        if workflow_run.created_by_role == CreatorUserRole.ACCOUNT:
-            stmt = select(Account).where(Account.id == workflow_run.created_by)
-            account = session.scalar(stmt)
-            if account:
-                created_by = {
-                    "id": account.id,
-                    "name": account.name,
-                    "email": account.email,
-                }
-        elif workflow_run.created_by_role == CreatorUserRole.END_USER:
-            stmt = select(EndUser).where(EndUser.id == workflow_run.created_by)
-            end_user = session.scalar(stmt)
-            if end_user:
-                created_by = {
-                    "id": end_user.id,
-                    "user": end_user.session_id,
-                }
-        else:
-            raise NotImplementedError(f"unknown created_by_role: {workflow_run.created_by_role}")
+        # created_by = None
+        # workflow_run = session.scalar(select(WorkflowRun).where(WorkflowRun.id == workflow_execution.id_))
+        # assert workflow_run is not None
+        # if workflow_run.created_by_role == CreatorUserRole.ACCOUNT:
+        #     stmt = select(Account).where(Account.id == workflow_run.created_by)
+        #     account = session.scalar(stmt)
+        #     if account:
+        #         created_by = {
+        #             "id": account.id,
+        #             "name": account.name,
+        #             "email": account.email,
+        #         }
+        # elif workflow_run.created_by_role == CreatorUserRole.END_USER:
+        #     stmt = select(EndUser).where(EndUser.id == workflow_run.created_by)
+        #     end_user = session.scalar(stmt)
+        #     if end_user:
+        #         created_by = {
+        #             "id": end_user.id,
+        #             "user": end_user.session_id,
+        #         }
+        # else:
+        #     raise NotImplementedError(f"unknown created_by_role: {workflow_run.created_by_role}")
 
         # Handle the case where finished_at is None by using current time as default
         finished_at_timestamp = (
@@ -130,7 +123,7 @@ class WorkflowResponseConverter:
                 elapsed_time=workflow_execution.elapsed_time,
                 total_tokens=workflow_execution.total_tokens,
                 total_steps=workflow_execution.total_steps,
-                created_by=created_by,
+                # created_by=created_by,
                 created_at=int(workflow_execution.started_at.timestamp()),
                 finished_at=finished_at_timestamp,
                 files=self.fetch_files_from_node_outputs(workflow_execution.outputs),

@@ -3,14 +3,12 @@ import time
 from collections.abc import Generator
 from typing import Optional, Union
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from constants.tts_auto_play_timeout import TTS_AUTO_PLAY_TIMEOUT, TTS_AUTO_PLAY_YIELD_CPU_TIME
 from core.app.apps.base_app_queue_manager import AppQueueManager
 from core.app.apps.common.workflow_response_converter import WorkflowResponseConverter
 from core.app.entities.app_invoke_entities import (
-    InvokeFrom,
     WorkflowAppGenerateEntity,
 )
 from core.app.entities.queue_entities import (
@@ -65,9 +63,6 @@ from models.enums import CreatorUserRole
 from models.model import EndUser
 from models.workflow import (
     Workflow,
-    WorkflowAppLog,
-    WorkflowAppLogCreatedFrom,
-    WorkflowRun,
 )
 
 logger = logging.getLogger(__name__)
@@ -554,30 +549,31 @@ class WorkflowAppGenerateTaskPipeline:
             tts_publisher.publish(None)
 
     def _save_workflow_app_log(self, *, session: Session, workflow_execution: WorkflowExecution) -> None:
-        workflow_run = session.scalar(select(WorkflowRun).where(WorkflowRun.id == workflow_execution.id_))
-        assert workflow_run is not None
-        invoke_from = self._application_generate_entity.invoke_from
-        if invoke_from == InvokeFrom.SERVICE_API:
-            created_from = WorkflowAppLogCreatedFrom.SERVICE_API
-        elif invoke_from == InvokeFrom.EXPLORE:
-            created_from = WorkflowAppLogCreatedFrom.INSTALLED_APP
-        elif invoke_from == InvokeFrom.WEB_APP:
-            created_from = WorkflowAppLogCreatedFrom.WEB_APP
-        else:
-            # not save log for debugging
-            return
-
-        workflow_app_log = WorkflowAppLog()
-        workflow_app_log.tenant_id = workflow_run.tenant_id
-        workflow_app_log.app_id = workflow_run.app_id
-        workflow_app_log.workflow_id = workflow_run.workflow_id
-        workflow_app_log.workflow_run_id = workflow_run.id
-        workflow_app_log.created_from = created_from.value
-        workflow_app_log.created_by_role = self._created_by_role
-        workflow_app_log.created_by = self._user_id
-
-        session.add(workflow_app_log)
-        session.commit()
+        logger.info(f"Saving workflow app log for workflow execution: {workflow_execution.id_}")
+        # workflow_run = session.scalar(select(WorkflowRun).where(WorkflowRun.id == workflow_execution.id_))
+        # assert workflow_run is not None
+        # invoke_from = self._application_generate_entity.invoke_from
+        # if invoke_from == InvokeFrom.SERVICE_API:
+        #     created_from = WorkflowAppLogCreatedFrom.SERVICE_API
+        # elif invoke_from == InvokeFrom.EXPLORE:
+        #     created_from = WorkflowAppLogCreatedFrom.INSTALLED_APP
+        # elif invoke_from == InvokeFrom.WEB_APP:
+        #     created_from = WorkflowAppLogCreatedFrom.WEB_APP
+        # else:
+        #     # not save log for debugging
+        #     return
+        #
+        # workflow_app_log = WorkflowAppLog()
+        # workflow_app_log.tenant_id = workflow_run.tenant_id
+        # workflow_app_log.app_id = workflow_run.app_id
+        # workflow_app_log.workflow_id = workflow_run.workflow_id
+        # workflow_app_log.workflow_run_id = workflow_run.id
+        # workflow_app_log.created_from = created_from.value
+        # workflow_app_log.created_by_role = self._created_by_role
+        # workflow_app_log.created_by = self._user_id
+        #
+        # session.add(workflow_app_log)
+        # session.commit()
 
     def _text_chunk_to_stream_response(
         self, text: str, from_variable_selector: Optional[list[str]] = None
