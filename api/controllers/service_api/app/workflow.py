@@ -82,14 +82,15 @@ class WorkflowRunApi(Resource):
         parser.add_argument("files", type=list, required=False, location="json")
         parser.add_argument("response_mode", type=str, choices=["blocking", "streaming"], location="json")
         args = parser.parse_args()
-
+        logger.info(f'{app_model.id} 请求开始 app_name: {app_model.name}')
         streaming = args.get("response_mode") == "streaming"
 
         try:
             response = AppGenerateService.generate(
                 app_model=app_model, user=end_user, args=args, invoke_from=InvokeFrom.SERVICE_API, streaming=streaming
             )
-
+            if isinstance(response, dict):
+                logger.info(f'{app_model.id} 请求结束 app_name: {app_model.name} 执行结果: {response}')
             return helper.compact_generate_response(response)
         except ProviderTokenNotInitError as ex:
             raise ProviderNotInitializeError(ex.description)

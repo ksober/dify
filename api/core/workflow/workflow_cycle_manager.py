@@ -55,6 +55,7 @@ class WorkflowCycleManager:
         self._workflow_info = workflow_info
         self._workflow_execution_repository = workflow_execution_repository
         self._workflow_node_execution_repository = workflow_node_execution_repository
+        self._app_id = None
 
     def handle_workflow_run_start(self) -> WorkflowExecution:
         inputs = {**self._application_generate_entity.inputs}
@@ -78,13 +79,13 @@ class WorkflowCycleManager:
             inputs=inputs,
             started_at=datetime.now(UTC).replace(tzinfo=None),
         )
-
+        self._app_id = execution.inputs.get('sys.app_id')
         logger.info(
-            f"[WorkflowCycleManager] 工作流开始执行: workflow_run_id={execution_id} \n"
-            f"execution={execution} \n"
-            f"workflow_id={self._workflow_info.workflow_id} \n"
-            f"workflow_type={self._workflow_info.workflow_type} \n"
-            f"version={self._workflow_info.version}")
+            f"[WorkflowCycleManager] 工作流开始执行: "
+            f"workflow_run_id={execution_id}, "
+            f"app_id={self._app_id}, "
+            f"输入参数={inputs}"
+        )
         self._workflow_execution_repository.save(execution)
 
         return execution
@@ -120,11 +121,10 @@ class WorkflowCycleManager:
             )
 
         logger.info(f"[WorkflowCycleManager] 工作流执行成功: "
-                    f"workflow_run_id={workflow_execution.id_} \n"
-                    f"execution={workflow_execution} \n"
-                    f"workflow_id={workflow_execution.workflow_id} \n"
-                    f"workflow_type={workflow_execution.workflow_type} \n"
-                    f"version={workflow_execution.workflow_version}")
+                    f"workflow_run_id={workflow_execution.id_}, "
+                    f"app_id={self._app_id}, "
+                    f"输出: {outputs}"
+                    )
         self._workflow_execution_repository.save(workflow_execution)
         return workflow_execution
 
@@ -159,11 +159,11 @@ class WorkflowCycleManager:
                 )
             )
 
-        logger.info(f"[WorkflowCycleManager] 工作流执行部分成功: workflow_run_id={execution.id_} \n"
-                    f"execution={execution} \n"
-                    f"workflow_id={execution.workflow_id} \n"
-                    f"workflow_type={execution.workflow_type} \n"
-                    f"version={execution.workflow_version}")
+        logger.info(f"[WorkflowCycleManager] 工作流执行部分成功: "
+                    f"workflow_run_id={execution.id_}, "
+                    f"app_id={self._app_id}, "
+                    f"执行结果: {outputs}"
+                    )
         self._workflow_execution_repository.save(execution)
         return execution
 
@@ -216,11 +216,16 @@ class WorkflowCycleManager:
                 )
             )
 
-        logger.info(f"[WorkflowCycleManager] 工作流执行失败: workflow_run_id={workflow_execution.id_} \n"
-                    f"execution={workflow_execution} \n"
-                    f"workflow_id={workflow_execution.workflow_id} \n"
-                    f"workflow_type={workflow_execution.workflow_type} \n"
-                    f"version={workflow_execution.workflow_version}")
+        logger.info(f"[WorkflowCycleManager] 工作流执行失败: "
+                    f"workflow_run_id={workflow_execution.id_}, "
+                    f"app_id={self._app_id}, "
+                    f"异常信息: {error_message}"
+
+                    # f"execution={workflow_execution} "
+                    # f"workflow_id={workflow_execution.workflow_id} "
+                    # f"workflow_type={workflow_execution.workflow_type} "
+                    # f"version={workflow_execution.workflow_version} "
+                    )
         self._workflow_execution_repository.save(workflow_execution)
         return workflow_execution
 
@@ -255,11 +260,11 @@ class WorkflowCycleManager:
             created_at=created_at,
         )
 
-        logger.info(f"[WorkflowCycleManager] 工作流节点执行开始: workflow_run_id={workflow_execution.id_} \n"
-                    f"execution={domain_execution} \n"
-                    f"workflow_id={workflow_execution.workflow_id} \n"
-                    f"workflow_type={workflow_execution.workflow_type} \n"
-                    f"version={workflow_execution.workflow_version}")
+        logger.info(f"[WorkflowCycleManager] 工作流节点执行开始: "
+                    f"workflow_run_id={workflow_execution.id_}, "
+                    f"app_id={self._app_id}, "
+                    f"节点名称: {domain_execution.title}"
+                    )
         # Use the instance repository to save the domain model
         self._workflow_node_execution_repository.save(domain_execution)
 
@@ -294,9 +299,12 @@ class WorkflowCycleManager:
         domain_execution.elapsed_time = elapsed_time
 
         logger.info(f"[WorkflowCycleManager] 工作流节点执行成功: "
-                    f"workflow_run_id={domain_execution.workflow_execution_id} \n"
-                    f"execution={domain_execution} \n"
-                    f"workflow_id={domain_execution.workflow_id} ")
+                    f"workflow_run_id={domain_execution.workflow_execution_id} "
+                    f"app_id={self._app_id}, "
+                    f"节点名称: {domain_execution.title}, "
+                    f"输入参数: {inputs}, "
+                    f"执行结果: {outputs}, "
+                    )
         # Update the repository with the domain model
         self._workflow_node_execution_repository.save(domain_execution)
 
@@ -348,9 +356,10 @@ class WorkflowCycleManager:
         domain_execution.elapsed_time = elapsed_time
 
         logger.info(f"[WorkflowCycleManager] 工作流节点执行失败: "
-                    f"workflow_run_id={domain_execution.workflow_execution_id} \n"
-                    f"execution={domain_execution} \n"
-                    f"workflow_id={domain_execution.workflow_id} ")
+                    f"app_id={self._app_id}, "
+                    f"workflow_run_id={domain_execution.workflow_execution_id}, "
+                    f"execution={domain_execution} "
+                    )
         # Update the repository with the domain model
         self._workflow_node_execution_repository.save(domain_execution)
 
@@ -404,10 +413,9 @@ class WorkflowCycleManager:
 
         logger.info(f"[WorkflowCycleManager] 工作流节点执行重试: "
                     f"workflow_run_id={domain_execution.workflow_execution_id} "
+                    f"app_id={self._app_id}, "
                     f"execution={domain_execution} "
-                    f"workflow_id={workflow_execution.workflow_id} "
-                    f"workflow_type={workflow_execution.workflow_type} "
-                    f"version={workflow_execution.workflow_version}")
+                    )
         # Use the instance repository to save the domain model
         self._workflow_node_execution_repository.save(domain_execution)
 
