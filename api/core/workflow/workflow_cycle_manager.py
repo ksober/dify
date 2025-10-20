@@ -216,15 +216,10 @@ class WorkflowCycleManager:
                 )
             )
 
-        logger.info(f"[WorkflowCycleManager] 工作流执行失败: "
+        logger.error(f"[WorkflowCycleManager] 工作流执行失败: "
                     f"workflow_run_id={workflow_execution.id_}, "
                     f"app_id={self._app_id}, "
                     f"异常信息: {error_message}"
-
-                    # f"execution={workflow_execution} "
-                    # f"workflow_id={workflow_execution.workflow_id} "
-                    # f"workflow_type={workflow_execution.workflow_type} "
-                    # f"version={workflow_execution.workflow_version} "
                     )
         self._workflow_execution_repository.save(workflow_execution)
         return workflow_execution
@@ -355,11 +350,13 @@ class WorkflowCycleManager:
         domain_execution.finished_at = finished_at
         domain_execution.elapsed_time = elapsed_time
 
-        logger.info(f"[WorkflowCycleManager] 工作流节点执行失败: "
-                    f"app_id={self._app_id}, "
-                    f"workflow_run_id={domain_execution.workflow_execution_id}, "
-                    f"execution={domain_execution} "
-                    )
+        logger.error(
+            f"[WorkflowCycleManager] 工作流节点执行失败: "
+            f"app_id={self._app_id}, "
+            f"workflow_run_id={domain_execution.workflow_execution_id}, "
+            f"节点名称={domain_execution.title}, "
+            f"execution={domain_execution.error} "
+        )
         # Update the repository with the domain model
         self._workflow_node_execution_repository.save(domain_execution)
 
@@ -411,11 +408,12 @@ class WorkflowCycleManager:
         # Update with mappings
         domain_execution.update_from_mapping(inputs=inputs, outputs=outputs, metadata=merged_metadata)
 
-        logger.info(f"[WorkflowCycleManager] 工作流节点执行重试: "
-                    f"workflow_run_id={domain_execution.workflow_execution_id} "
-                    f"app_id={self._app_id}, "
-                    f"execution={domain_execution} "
-                    )
+        logger.warning(
+            f"[WorkflowCycleManager] 工作流节点执行重试: "
+            f"workflow_run_id={domain_execution.workflow_execution_id}, "
+            f"app_id={self._app_id}, "
+            f"execution={domain_execution} "
+        )
         # Use the instance repository to save the domain model
         self._workflow_node_execution_repository.save(domain_execution)
 
